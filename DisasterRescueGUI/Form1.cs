@@ -7,16 +7,19 @@ namespace DisasterRescueGUI
 {
     public partial class Form1 : Form
     {
-        private readonly Color navy = Color.FromArgb(20, 32, 52);
-        private readonly Color blue = Color.FromArgb(45, 105, 190);
-        private readonly Color background = Color.FromArgb(244, 247, 251);
-        private readonly Color green = Color.FromArgb(35, 145, 105);
+        private readonly Color navy = Color.FromArgb(24, 38, 62);
+        private readonly Color blue = Color.FromArgb(43, 112, 210);
+        private readonly Color background = Color.FromArgb(240, 244, 250);
+        private readonly Color green = Color.FromArgb(28, 150, 112);
+        private readonly Color muted = Color.FromArgb(105, 119, 139);
+        private readonly Color border = Color.FromArgb(225, 231, 240);
 
         private Label totalVictimsValue;
         private Label pendingCasesValue;
         private Label rescueTeamsValue;
         private Label assignedCasesValue;
         private Label rescuedCasesValue;
+        private Label lastUpdatedValue;
 
         private readonly string[] locations =
         {
@@ -54,7 +57,7 @@ namespace DisasterRescueGUI
 
             Panel sidebar = new Panel();
             sidebar.Dock = DockStyle.Left;
-            sidebar.Width = 235;
+            sidebar.Width = 245;
             sidebar.BackColor = navy;
             Controls.Add(sidebar);
             sidebar.BringToFront();
@@ -64,14 +67,22 @@ namespace DisasterRescueGUI
             brand.Font = new Font("Segoe UI", 16, FontStyle.Bold);
             brand.ForeColor = Color.White;
             brand.Location = new Point(22, 28);
-            brand.Size = new Size(200, 75);
+            brand.Size = new Size(210, 75);
             sidebar.Controls.Add(brand);
+
+            Label brandTagline = new Label();
+            brandTagline.Text = "EMERGENCY RESPONSE PLATFORM";
+            brandTagline.Font = new Font("Segoe UI", 7, FontStyle.Bold);
+            brandTagline.ForeColor = Color.FromArgb(160, 180, 205);
+            brandTagline.Location = new Point(23, 94);
+            brandTagline.Size = new Size(210, 20);
+            sidebar.Controls.Add(brandTagline);
 
             Label menuHeading = new Label();
             menuHeading.Text = "MAIN MENU";
             menuHeading.Font = new Font("Segoe UI", 8, FontStyle.Bold);
             menuHeading.ForeColor = Color.Silver;
-            menuHeading.Location = new Point(22, 115);
+            menuHeading.Location = new Point(22, 128);
             menuHeading.Size = new Size(180, 22);
             sidebar.Controls.Add(menuHeading);
 
@@ -87,7 +98,7 @@ namespace DisasterRescueGUI
                 "Statistics"
             };
 
-            int y = 145;
+            int y = 158;
 
             foreach (string item in menu)
             {
@@ -98,12 +109,23 @@ namespace DisasterRescueGUI
                 button.TextAlign = ContentAlignment.MiddleLeft;
                 button.Padding = new Padding(13, 0, 0, 0);
                 button.FlatAppearance.BorderSize = 0;
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(39, 59, 88);
+                button.FlatAppearance.MouseDownBackColor = blue;
 
                 button.Click += (sender, e) => OpenMenu(item);
 
                 sidebar.Controls.Add(button);
                 y += 49;
             }
+
+            Label sidebarFooter = new Label();
+            sidebarFooter.Text = "DSA SEMESTER PROJECT  |  C++ BACKEND";
+            sidebarFooter.Font = new Font("Segoe UI", 7, FontStyle.Bold);
+            sidebarFooter.ForeColor = Color.FromArgb(145, 162, 185);
+            sidebarFooter.Dock = DockStyle.Bottom;
+            sidebarFooter.Height = 42;
+            sidebarFooter.TextAlign = ContentAlignment.MiddleCenter;
+            sidebar.Controls.Add(sidebarFooter);
 
             Label heading = new Label();
             heading.Text = "Dashboard Overview";
@@ -119,6 +141,15 @@ namespace DisasterRescueGUI
             subtitle.Location = new Point(33, 78);
             subtitle.Size = new Size(600, 25);
             main.Controls.Add(subtitle);
+
+            Label systemStatus = new Label();
+            systemStatus.Text = "●  SYSTEM READY";
+            systemStatus.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            systemStatus.ForeColor = green;
+            systemStatus.TextAlign = ContentAlignment.MiddleRight;
+            systemStatus.Location = new Point(690, 35);
+            systemStatus.Size = new Size(260, 28);
+            main.Controls.Add(systemStatus);
 
             totalVictimsValue = AddDashboardCard(main, "TOTAL VICTIMS", "0",
                 "All registered victims", 30, 135);
@@ -156,6 +187,14 @@ namespace DisasterRescueGUI
             refresh.Location = new Point(30, 640);
             refresh.Click += (sender, e) => RefreshDashboardStats();
             main.Controls.Add(refresh);
+
+            lastUpdatedValue = new Label();
+            lastUpdatedValue.Text = "Last updated: --";
+            lastUpdatedValue.Font = new Font("Segoe UI", 9);
+            lastUpdatedValue.ForeColor = muted;
+            lastUpdatedValue.Location = new Point(230, 647);
+            lastUpdatedValue.Size = new Size(350, 25);
+            main.Controls.Add(lastUpdatedValue);
         }
 
         private Label AddDashboardCard(
@@ -165,7 +204,14 @@ namespace DisasterRescueGUI
             card.Location = new Point(x, y);
             card.Size = new Size(210, 145);
             card.BackColor = Color.White;
+            card.BorderStyle = BorderStyle.FixedSingle;
             parent.Controls.Add(card);
+
+            Panel accent = new Panel();
+            accent.Dock = DockStyle.Top;
+            accent.Height = 5;
+            accent.BackColor = blue;
+            card.Controls.Add(accent);
 
             Label titleLabel = new Label();
             titleLabel.Text = title;
@@ -237,6 +283,8 @@ namespace DisasterRescueGUI
             button.ForeColor = foreColor;
             button.FlatStyle = FlatStyle.Flat;
             button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(backColor, 0.12f);
+            button.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(backColor, 0.08f);
             button.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             button.Cursor = Cursors.Hand;
             return button;
@@ -247,10 +295,12 @@ namespace DisasterRescueGUI
             Form page = new Form();
             page.Text = title;
             page.Size = new Size(width, height);
-            page.MinimumSize = new Size(width, height);
+            page.MinimumSize = new Size(1000, 620);
             page.StartPosition = FormStartPosition.CenterParent;
             page.BackColor = background;
             page.Font = new Font("Segoe UI", 10);
+            page.FormBorderStyle = FormBorderStyle.Sizable;
+            page.MaximizeBox = true;
 
             Label heading = new Label();
             heading.Text = title;
@@ -259,6 +309,12 @@ namespace DisasterRescueGUI
             heading.Location = new Point(28, 22);
             heading.Size = new Size(width - 70, 45);
             page.Controls.Add(heading);
+
+            Panel titleAccent = new Panel();
+            titleAccent.BackColor = blue;
+            titleAccent.Location = new Point(30, 112);
+            titleAccent.Size = new Size(72, 4);
+            page.Controls.Add(titleAccent);
 
             Label description = new Label();
             description.Text = subtitle;
@@ -318,6 +374,20 @@ namespace DisasterRescueGUI
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grid.Font = new Font("Segoe UI", 9);
+            grid.BorderStyle = BorderStyle.None;
+            grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            grid.GridColor = border;
+            grid.EnableHeadersVisualStyles = false;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = navy;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            grid.ColumnHeadersHeight = 42;
+            grid.RowTemplate.Height = 34;
+            grid.DefaultCellStyle.BackColor = Color.White;
+            grid.DefaultCellStyle.ForeColor = navy;
+            grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(218, 232, 252);
+            grid.DefaultCellStyle.SelectionForeColor = navy;
+            grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 249, 252);
 
             for (int i = 0; i < columnNames.Length; i++)
                 grid.Columns.Add(columnNames[i], headings[i]);
@@ -527,10 +597,20 @@ namespace DisasterRescueGUI
 
             string severityName = GetSeverityName(severity);
 
-            grid.Rows.Add(
+            int rowIndex = grid.Rows.Add(
                 fields[1], fields[2], fields[3],
                 locationName, severityName, fields[6], fields[7]
             );
+
+            DataGridViewCell severityCell = grid.Rows[rowIndex].Cells[4];
+            severityCell.Style.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            severityCell.Style.ForeColor = severity == 3
+                ? Color.Firebrick
+                : severity == 2 ? Color.DarkOrange : green;
+
+            grid.Rows[rowIndex].Cells[5].Style.ForeColor =
+                fields[6].Equals("Rescued", StringComparison.OrdinalIgnoreCase)
+                    ? green : muted;
         }
 
         private string GetSeverityName(int severity)
@@ -1101,6 +1181,8 @@ namespace DisasterRescueGUI
                 }
 
                 rescueTeamsValue.Text = CountRecords("LIST_TEAMS", "TEAM").ToString();
+                if (lastUpdatedValue != null)
+                    lastUpdatedValue.Text = "Last updated: " + DateTime.Now.ToString("dd MMM yyyy  |  hh:mm:ss tt");
             }
             catch (Exception ex)
             {
