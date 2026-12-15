@@ -1,20 +1,24 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 
 namespace DisasterRescueGUI
 {
     public partial class Form1 : Form
     {
-        private Color navy = Color.FromArgb(20, 32, 52);
-        private Color blue = Color.FromArgb(45, 105, 190);
-        private Color background = Color.FromArgb(244, 247, 251);
+        private readonly Color navy = Color.FromArgb(20, 32, 52);
+        private readonly Color blue = Color.FromArgb(45, 105, 190);
+        private readonly Color background = Color.FromArgb(244, 247, 251);
+        private readonly Color green = Color.FromArgb(35, 145, 105);
 
         private Label totalVictimsValue;
         private Label pendingCasesValue;
         private Label rescueTeamsValue;
+        private Label assignedCasesValue;
+        private Label rescuedCasesValue;
 
-        private string[] locations =
+        private readonly string[] locations =
         {
             "Hospital",
             "Residential Area",
@@ -30,7 +34,8 @@ namespace DisasterRescueGUI
             RefreshDashboardStats();
         }
 
-        // MAIN DASHBOARD
+        // ---------------- MAIN DASHBOARD ----------------
+
         private void BuildDashboard()
         {
             Controls.Clear();
@@ -40,6 +45,7 @@ namespace DisasterRescueGUI
             MinimumSize = new Size(1100, 700);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = background;
+            Font = new Font("Segoe UI", 10);
 
             Panel main = new Panel();
             main.Dock = DockStyle.Fill;
@@ -54,12 +60,20 @@ namespace DisasterRescueGUI
             sidebar.BringToFront();
 
             Label brand = new Label();
-            brand.Text = "RESCUE\nMANAGEMENT";
-            brand.Font = new Font("Segoe UI", 18, FontStyle.Bold);
+            brand.Text = "SMART DISASTER\nRESCUE SYSTEM";
+            brand.Font = new Font("Segoe UI", 16, FontStyle.Bold);
             brand.ForeColor = Color.White;
-            brand.Location = new Point(25, 30);
-            brand.Size = new Size(195, 75);
+            brand.Location = new Point(22, 28);
+            brand.Size = new Size(200, 75);
             sidebar.Controls.Add(brand);
+
+            Label menuHeading = new Label();
+            menuHeading.Text = "MAIN MENU";
+            menuHeading.Font = new Font("Segoe UI", 8, FontStyle.Bold);
+            menuHeading.ForeColor = Color.Silver;
+            menuHeading.Location = new Point(22, 115);
+            menuHeading.Size = new Size(180, 22);
+            sidebar.Controls.Add(menuHeading);
 
             string[] menu =
             {
@@ -77,520 +91,1061 @@ namespace DisasterRescueGUI
 
             foreach (string item in menu)
             {
-                Button button = new Button();
-                button.Text = item;
-                button.Location = new Point(15, y);
-                button.Size = new Size(205, 45);
-                button.FlatStyle = FlatStyle.Flat;
-                button.FlatAppearance.BorderSize = 0;
-                button.ForeColor = Color.White;
-                button.BackColor = item == "Dashboard" ? blue : navy;
-                button.Font = new Font("Segoe UI", 10);
-                button.TextAlign = ContentAlignment.MiddleLeft;
-                button.Padding = new Padding(15, 0, 0, 0);
-                button.Cursor = Cursors.Hand;
+                Button button = CreateButton(item, 205, 43,
+                    item == "Dashboard" ? blue : navy, Color.White);
 
-                button.Click += (sender, e) =>
-                {
-                    if (item == "Victim Management")
-                    {
-                        OpenVictimManagement();
-                    }
-                    else if (item == "Dashboard")
-                    {
-                        RefreshDashboardStats();
-                    }
-                    else
-                    {
-                        MessageBox.Show(
-                            item + " screen will be connected in the next steps.",
-                            "Coming Next",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information
-                        );
-                    }
-                };
+                button.Location = new Point(15, y);
+                button.TextAlign = ContentAlignment.MiddleLeft;
+                button.Padding = new Padding(13, 0, 0, 0);
+                button.FlatAppearance.BorderSize = 0;
+
+                button.Click += (sender, e) => OpenMenu(item);
 
                 sidebar.Controls.Add(button);
-                y += 52;
+                y += 49;
             }
 
             Label heading = new Label();
             heading.Text = "Dashboard Overview";
-            heading.Font = new Font("Segoe UI", 23, FontStyle.Bold);
+            heading.Font = new Font("Segoe UI", 24, FontStyle.Bold);
             heading.ForeColor = navy;
             heading.Location = new Point(30, 25);
-            heading.Size = new Size(500, 45);
+            heading.Size = new Size(550, 48);
             main.Controls.Add(heading);
 
             Label subtitle = new Label();
-            subtitle.Text = "Monitor rescue activities and emergency response";
-            subtitle.Font = new Font("Segoe UI", 10);
+            subtitle.Text = "Monitor victims, rescue teams and emergency response";
             subtitle.ForeColor = Color.Gray;
-            subtitle.Location = new Point(32, 75);
-            subtitle.Size = new Size(500, 30);
+            subtitle.Location = new Point(33, 78);
+            subtitle.Size = new Size(600, 25);
             main.Controls.Add(subtitle);
 
-            totalVictimsValue = AddCard(
-                main, "TOTAL VICTIMS", "0", "Registered victims", 30, 135
-            );
+            totalVictimsValue = AddDashboardCard(main, "TOTAL VICTIMS", "0",
+                "All registered victims", 30, 135);
 
-            pendingCasesValue = AddCard(
-                main, "PENDING CASES", "0", "Awaiting rescue", 260, 135
-            );
+            pendingCasesValue = AddDashboardCard(main, "PENDING CASES", "0",
+                "Waiting for a rescue team", 260, 135);
 
-            rescueTeamsValue = AddCard(
-                main, "RESCUE TEAMS", "0", "Registered teams", 490, 135
-            );
+            rescueTeamsValue = AddDashboardCard(main, "RESCUE TEAMS", "0",
+                "Registered teams", 490, 135);
+
+            assignedCasesValue = AddDashboardCard(main, "ASSIGNED CASES", "0",
+                "Team assigned", 30, 315);
+
+            rescuedCasesValue = AddDashboardCard(main, "RESCUED CASES", "0",
+                "Successfully rescued", 260, 315);
 
             Label quick = new Label();
             quick.Text = "QUICK ACTIONS";
             quick.Font = new Font("Segoe UI", 15, FontStyle.Bold);
             quick.ForeColor = navy;
-            quick.Location = new Point(30, 340);
-            quick.Size = new Size(300, 35);
+            quick.Location = new Point(30, 505);
+            quick.Size = new Size(300, 30);
             main.Controls.Add(quick);
 
-            AddAction(main, "Register New Victim", 30, 395);
-            AddAction(main, "Register Rescue Team", 260, 395);
-            AddAction(main, "Find Rescue Route", 490, 395);
+            AddQuickAction(main, "Register New Victim", 30, 550,
+                () => OpenVictimManagement());
 
-            Label activity = new Label();
-            activity.Text = "RECENT ACTIVITY";
-            activity.Font = new Font("Segoe UI", 15, FontStyle.Bold);
-            activity.ForeColor = navy;
-            activity.Location = new Point(30, 510);
-            activity.Size = new Size(300, 35);
-            main.Controls.Add(activity);
+            AddQuickAction(main, "Register Rescue Team", 260, 550,
+                () => OpenRescueTeams());
 
-            Panel activityPanel = new Panel();
-            activityPanel.Location = new Point(30, 555);
-            activityPanel.Size = new Size(690, 120);
-            activityPanel.BackColor = Color.White;
-            main.Controls.Add(activityPanel);
+            AddQuickAction(main, "Assign Rescue Team", 490, 550,
+                () => OpenRescueOperations());
 
-            Label info = new Label();
-            info.Text = "Victim records are now connected to the C++ backend.";
-            info.Font = new Font("Segoe UI", 11);
-            info.ForeColor = Color.Gray;
-            info.Location = new Point(25, 35);
-            info.AutoSize = true;
-            activityPanel.Controls.Add(info);
+            Button refresh = CreateButton("Refresh Dashboard", 180, 38, navy, Color.White);
+            refresh.Location = new Point(30, 640);
+            refresh.Click += (sender, e) => RefreshDashboardStats();
+            main.Controls.Add(refresh);
         }
 
-        // CREATE A DASHBOARD CARD
-        private Label AddCard(
-            Control parent,
-            string title,
-            string value,
-            string detail,
-            int x,
-            int y
-        )
+        private Label AddDashboardCard(
+            Control parent, string title, string value, string detail, int x, int y)
         {
             Panel card = new Panel();
             card.Location = new Point(x, y);
-            card.Size = new Size(210, 155);
+            card.Size = new Size(210, 145);
             card.BackColor = Color.White;
             parent.Controls.Add(card);
 
             Label titleLabel = new Label();
             titleLabel.Text = title;
-            titleLabel.Location = new Point(18, 18);
-            titleLabel.Size = new Size(180, 25);
             titleLabel.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             titleLabel.ForeColor = Color.Gray;
+            titleLabel.Location = new Point(17, 17);
+            titleLabel.Size = new Size(180, 25);
             card.Controls.Add(titleLabel);
 
             Label valueLabel = new Label();
             valueLabel.Text = value;
-            valueLabel.Location = new Point(18, 50);
-            valueLabel.Size = new Size(170, 50);
             valueLabel.Font = new Font("Segoe UI", 27, FontStyle.Bold);
             valueLabel.ForeColor = blue;
+            valueLabel.Location = new Point(17, 48);
+            valueLabel.Size = new Size(175, 48);
             card.Controls.Add(valueLabel);
 
             Label detailLabel = new Label();
             detailLabel.Text = detail;
-            detailLabel.Location = new Point(18, 112);
-            detailLabel.Size = new Size(180, 25);
             detailLabel.ForeColor = Color.Gray;
+            detailLabel.Font = new Font("Segoe UI", 9);
+            detailLabel.Location = new Point(17, 108);
+            detailLabel.Size = new Size(185, 22);
             card.Controls.Add(detailLabel);
 
             return valueLabel;
         }
 
-        // QUICK ACTION BUTTON
-        private void AddAction(Control parent, string title, int x, int y)
+        private void AddQuickAction(
+            Control parent, string title, int x, int y, Action action)
         {
-            Button button = new Button();
-            button.Text = title;
+            Button button = CreateButton(title, 210, 60, Color.White, navy);
             button.Location = new Point(x, y);
-            button.Size = new Size(210, 65);
-            button.BackColor = Color.White;
-            button.ForeColor = navy;
-            button.Font = new Font("Segoe UI", 10, FontStyle.Bold);
-            button.FlatStyle = FlatStyle.Flat;
             button.FlatAppearance.BorderColor = Color.LightGray;
-            button.Cursor = Cursors.Hand;
-
-            button.Click += (sender, e) =>
-            {
-                if (title == "Register New Victim")
-                {
-                    OpenVictimManagement();
-                }
-                else
-                {
-                    MessageBox.Show(
-                        title + " will be connected in the next steps."
-                    );
-                }
-            };
-
+            button.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+            button.Click += (sender, e) => action();
             parent.Controls.Add(button);
         }
 
-        // VICTIM MANAGEMENT SCREEN
-        private void OpenVictimManagement()
+        private void OpenMenu(string item)
         {
-            Form victimForm = new Form();
+            if (item == "Dashboard")
+                RefreshDashboardStats();
+            else if (item == "Victim Management")
+                OpenVictimManagement();
+            else if (item == "Rescue Teams")
+                OpenRescueTeams();
+            else if (item == "Emergency Queue")
+                OpenEmergencyQueue();
+            else if (item == "Rescue Operations")
+                OpenRescueOperations();
+            else if (item == "Route Finder (BFS)")
+                OpenRouteFinder();
+            else if (item == "Operation History")
+                OpenOperationHistory();
+            else if (item == "Statistics")
+                OpenStatistics();
+        }
 
-            victimForm.Text = "Victim Management";
-            victimForm.Size = new Size(1050, 680);
-            victimForm.MinimumSize = new Size(1050, 680);
-            victimForm.StartPosition = FormStartPosition.CenterScreen;
-            victimForm.BackColor = background;
+        // ---------------- COMMON UI HELPERS ----------------
+
+        private Button CreateButton(
+            string text, int width, int height, Color backColor, Color foreColor)
+        {
+            Button button = new Button();
+            button.Text = text;
+            button.Size = new Size(width, height);
+            button.BackColor = backColor;
+            button.ForeColor = foreColor;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+            return button;
+        }
+
+        private Form CreatePage(string title, string subtitle, int width = 1120, int height = 700)
+        {
+            Form page = new Form();
+            page.Text = title;
+            page.Size = new Size(width, height);
+            page.MinimumSize = new Size(width, height);
+            page.StartPosition = FormStartPosition.CenterParent;
+            page.BackColor = background;
+            page.Font = new Font("Segoe UI", 10);
 
             Label heading = new Label();
-            heading.Text = "Victim Management";
+            heading.Text = title;
             heading.Font = new Font("Segoe UI", 22, FontStyle.Bold);
             heading.ForeColor = navy;
-            heading.Location = new Point(30, 25);
-            heading.Size = new Size(400, 45);
-            victimForm.Controls.Add(heading);
+            heading.Location = new Point(28, 22);
+            heading.Size = new Size(width - 70, 45);
+            page.Controls.Add(heading);
 
-            Label subtitle = new Label();
-            subtitle.Text = "Register victims and view records saved by the C++ backend";
-            subtitle.Location = new Point(32, 75);
-            subtitle.Size = new Size(650, 25);
-            subtitle.ForeColor = Color.Gray;
-            victimForm.Controls.Add(subtitle);
+            Label description = new Label();
+            description.Text = subtitle;
+            description.ForeColor = Color.Gray;
+            description.Location = new Point(31, 72);
+            description.Size = new Size(width - 70, 25);
+            page.Controls.Add(description);
 
-            AddFieldLabel(victimForm, "Victim Name", 35, 135);
+            return page;
+        }
 
-            TextBox nameBox = new TextBox();
-            nameBox.Location = new Point(160, 132);
-            nameBox.Size = new Size(220, 30);
-            victimForm.Controls.Add(nameBox);
+        private void AddFieldLabel(Control parent, string title, int x, int y)
+        {
+            Label label = new Label();
+            label.Text = title;
+            label.Location = new Point(x, y);
+            label.Size = new Size(115, 27);
+            label.ForeColor = navy;
+            label.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            parent.Controls.Add(label);
+        }
 
-            AddFieldLabel(victimForm, "Age", 35, 180);
+        private TextBox AddTextBox(Control parent, int x, int y, int width = 220)
+        {
+            TextBox box = new TextBox();
+            box.Location = new Point(x, y);
+            box.Size = new Size(width, 30);
+            box.Font = new Font("Segoe UI", 10);
+            parent.Controls.Add(box);
+            return box;
+        }
 
-            TextBox ageBox = new TextBox();
-            ageBox.Location = new Point(160, 177);
-            ageBox.Size = new Size(220, 30);
-            victimForm.Controls.Add(ageBox);
+        private ComboBox AddComboBox(Control parent, string[] items, int x, int y, int width = 220)
+        {
+            ComboBox combo = new ComboBox();
+            combo.Location = new Point(x, y);
+            combo.Size = new Size(width, 30);
+            combo.DropDownStyle = ComboBoxStyle.DropDownList;
+            combo.Items.AddRange(items);
+            if (combo.Items.Count > 0)
+                combo.SelectedIndex = 0;
+            parent.Controls.Add(combo);
+            return combo;
+        }
 
-            AddFieldLabel(victimForm, "Location", 35, 225);
+        private DataGridView CreateGrid(Control parent, int x, int y, int width, int height,
+            string[] columnNames, string[] headings)
+        {
+            DataGridView grid = new DataGridView();
+            grid.Location = new Point(x, y);
+            grid.Size = new Size(width, height);
+            grid.BackgroundColor = Color.White;
+            grid.AllowUserToAddRows = false;
+            grid.ReadOnly = true;
+            grid.MultiSelect = false;
+            grid.RowHeadersVisible = false;
+            grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            grid.Font = new Font("Segoe UI", 9);
 
-            ComboBox locationBox = new ComboBox();
-            locationBox.Location = new Point(160, 222);
-            locationBox.Size = new Size(220, 30);
-            locationBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            locationBox.Items.AddRange(locations);
-            locationBox.SelectedIndex = 0;
-            victimForm.Controls.Add(locationBox);
+            for (int i = 0; i < columnNames.Length; i++)
+                grid.Columns.Add(columnNames[i], headings[i]);
 
-            AddFieldLabel(victimForm, "Severity", 35, 270);
+            parent.Controls.Add(grid);
+            return grid;
+        }
 
-            ComboBox severityBox = new ComboBox();
-            severityBox.Location = new Point(160, 267);
-            severityBox.Size = new Size(220, 30);
-            severityBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            severityBox.Items.AddRange(new string[]
-            {
-                "Low",
-                "Medium",
-                "High"
-            });
-            severityBox.SelectedIndex = 2;
-            victimForm.Controls.Add(severityBox);
+        private string[] GetLines(string output)
+        {
+            return output.Split(
+                new string[] { "\r\n", "\n" },
+                StringSplitOptions.RemoveEmptyEntries
+            );
+        }
 
-            DataGridView table = new DataGridView();
-            table.Location = new Point(420, 130);
-            table.Size = new Size(590, 390);
-            table.BackgroundColor = Color.White;
-            table.AllowUserToAddRows = false;
-            table.ReadOnly = true;
-            table.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            table.RowHeadersVisible = false;
-            table.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        private string[] GetFields(string line)
+        {
+            return line.Split('|');
+        }
 
-            table.Columns.Add("ID", "Victim ID");
-            table.Columns.Add("Name", "Name");
-            table.Columns.Add("Age", "Age");
-            table.Columns.Add("Location", "Location");
-            table.Columns.Add("Severity", "Severity");
-            table.Columns.Add("Status", "Status");
-            victimForm.Controls.Add(table);
+        private bool IsValidText(string value)
+        {
+            return !string.IsNullOrWhiteSpace(value) &&
+                   !value.Contains("|") &&
+                   !value.Contains("\n") &&
+                   !value.Contains("\r");
+        }
 
-            Button addButton = new Button();
-            addButton.Text = "Register Victim";
-            addButton.Location = new Point(160, 330);
-            addButton.Size = new Size(220, 45);
-            addButton.BackColor = blue;
-            addButton.ForeColor = Color.White;
-            addButton.FlatStyle = FlatStyle.Flat;
-            addButton.Font = new Font("Segoe UI", 10, FontStyle.Bold);
-            addButton.Cursor = Cursors.Hand;
-            victimForm.Controls.Add(addButton);
+        private void ShowBackendError(Exception ex)
+        {
+            MessageBox.Show(
+                ex.Message,
+                "Backend Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
+        }
 
-            Button refreshButton = new Button();
-            refreshButton.Text = "Refresh List";
-            refreshButton.Location = new Point(160, 390);
-            refreshButton.Size = new Size(220, 40);
-            refreshButton.BackColor = Color.White;
-            refreshButton.ForeColor = navy;
-            refreshButton.FlatStyle = FlatStyle.Flat;
-            refreshButton.Font = new Font("Segoe UI", 10, FontStyle.Bold);
-            victimForm.Controls.Add(refreshButton);
+        // ---------------- VICTIM MANAGEMENT ----------------
 
-            // Load records from the C++ backend when the screen opens.
-            try
-            {
-                RefreshVictimTable(table);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    ex.Message,
-                    "Backend Connection Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-            }
+        private void OpenVictimManagement()
+        {
+            Form page = CreatePage(
+                "Victim Management",
+                "Register new victims, search by ID and view saved victim records."
+            );
 
-            refreshButton.Click += (sender, e) =>
+            AddFieldLabel(page, "Victim Name", 35, 135);
+            TextBox nameBox = AddTextBox(page, 155, 132);
+
+            AddFieldLabel(page, "Age", 35, 180);
+            TextBox ageBox = AddTextBox(page, 155, 177);
+
+            AddFieldLabel(page, "Location", 35, 225);
+            ComboBox locationBox = AddComboBox(page, locations, 155, 222);
+
+            AddFieldLabel(page, "Severity", 35, 270);
+            ComboBox severityBox = AddComboBox(
+                page, new string[] { "Low", "Medium", "High" }, 155, 267
+            );
+
+            Button addButton = CreateButton("Register Victim", 220, 42, blue, Color.White);
+            addButton.Location = new Point(155, 325);
+            page.Controls.Add(addButton);
+
+            AddFieldLabel(page, "Search ID", 35, 405);
+            TextBox searchBox = AddTextBox(page, 155, 402, 100);
+
+            Button searchButton = CreateButton("Search", 105, 32, navy, Color.White);
+            searchButton.Location = new Point(265, 400);
+            page.Controls.Add(searchButton);
+
+            Button showAllButton = CreateButton("Show All", 220, 38, Color.White, navy);
+            showAllButton.Location = new Point(155, 450);
+            showAllButton.FlatAppearance.BorderColor = Color.LightGray;
+            page.Controls.Add(showAllButton);
+
+            DataGridView grid = CreateGrid(
+                page, 420, 130, 650, 450,
+                new string[] { "ID", "Name", "Age", "Location", "Severity", "Status", "Team" },
+                new string[] { "Victim ID", "Name", "Age", "Location", "Severity", "Status", "Team ID" }
+            );
+
+            Label message = new Label();
+            message.Location = new Point(35, 510);
+            message.Size = new Size(350, 60);
+            message.ForeColor = green;
+            page.Controls.Add(message);
+
+            Action refresh = () =>
             {
                 try
                 {
-                    RefreshVictimTable(table);
+                    LoadVictims(grid);
+                    message.Text = "Victim records loaded from C++ backend.";
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(ex.Message, "Backend Error");
+                    ShowBackendError(ex);
                 }
             };
 
-            // Register a new victim through the C++ command system.
+            refresh();
+
             addButton.Click += (sender, e) =>
             {
                 int age;
 
-                if (nameBox.Text.Trim() == "" ||
-                    nameBox.Text.Contains("|") ||
-                    nameBox.Text.Contains("\n") ||
-                    nameBox.Text.Contains("\r") ||
+                if (!IsValidText(nameBox.Text) ||
                     !int.TryParse(ageBox.Text, out age) ||
                     age < 0 || age > 120 ||
                     locationBox.SelectedIndex < 0 ||
                     severityBox.SelectedIndex < 0)
                 {
-                    MessageBox.Show(
-                        "Enter a valid name, age, location and severity.",
-                        "Invalid Information",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
+                    MessageBox.Show("Please enter a valid name, age, location and severity.");
                     return;
                 }
 
                 try
                 {
-                    int victimID = GetNextVictimID();
-
-                    // C++ severity values: 1 = Low, 2 = Medium, 3 = High.
+                    int id = GetNextID("LIST_VICTIMS", "VICTIM");
                     int severity = severityBox.SelectedIndex + 1;
 
-                    string command =
-                        "ADD_VICTIM|" +
-                        victimID + "|" +
-                        nameBox.Text.Trim() + "|" +
-                        age + "|" +
-                        locationBox.SelectedIndex + "|" +
-                        severity;
+                    string command = "ADD_VICTIM|" + id + "|" +
+                        nameBox.Text.Trim() + "|" + age + "|" +
+                        locationBox.SelectedIndex + "|" + severity;
 
                     string result = BackendService.Execute(command);
 
                     if (result.StartsWith("OK|"))
                     {
-                        RefreshVictimTable(table);
-                        RefreshDashboardStats();
-
                         nameBox.Clear();
                         ageBox.Clear();
                         locationBox.SelectedIndex = 0;
-                        severityBox.SelectedIndex = 2;
-
-                        MessageBox.Show(
-                            result.Substring(3),
-                            "Success",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information
-                        );
+                        severityBox.SelectedIndex = 0;
+                        refresh();
+                        RefreshDashboardStats();
+                        MessageBox.Show(result.Substring(3), "Success");
                     }
                     else
                     {
-                        MessageBox.Show(
-                            result,
-                            "Registration Failed",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Warning
-                        );
+                        MessageBox.Show(result, "Registration Failed");
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(
-                        ex.Message,
-                        "Backend Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error
-                    );
+                    ShowBackendError(ex);
                 }
             };
 
-            victimForm.ShowDialog();
+            searchButton.Click += (sender, e) =>
+            {
+                int id;
+                if (!int.TryParse(searchBox.Text, out id) || id <= 0)
+                {
+                    MessageBox.Show("Enter a valid victim ID.");
+                    return;
+                }
+
+                try
+                {
+                    string result = BackendService.Execute("SEARCH_VICTIM|" + id);
+                    if (result.StartsWith("VICTIM|"))
+                    {
+                        grid.Rows.Clear();
+                        AddVictimRow(grid, GetFields(result));
+                        message.Text = "Victim found.";
+                    }
+                    else
+                    {
+                        grid.Rows.Clear();
+                        message.Text = result;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            showAllButton.Click += (sender, e) => refresh();
+
+            page.ShowDialog(this);
         }
 
-        // GET THE NEXT AVAILABLE VICTIM ID
-        private int GetNextVictimID()
+        private void LoadVictims(DataGridView grid)
         {
             string output = BackendService.Execute("LIST_VICTIMS");
-            string[] lines = output.Split(
-                new string[] { "\r\n", "\n" },
-                StringSplitOptions.RemoveEmptyEntries
+            grid.Rows.Clear();
+
+            foreach (string line in GetLines(output))
+            {
+                string[] fields = GetFields(line);
+                if (fields.Length >= 8 && fields[0] == "VICTIM")
+                    AddVictimRow(grid, fields);
+            }
+        }
+
+        private void AddVictimRow(DataGridView grid, string[] fields)
+        {
+            int location = Convert.ToInt32(fields[4]);
+            int severity = Convert.ToInt32(fields[5]);
+
+            string locationName = location >= 0 && location < locations.Length
+                ? locations[location] : "Unknown";
+
+            string severityName = GetSeverityName(severity);
+
+            grid.Rows.Add(
+                fields[1], fields[2], fields[3],
+                locationName, severityName, fields[6], fields[7]
+            );
+        }
+
+        private string GetSeverityName(int severity)
+        {
+            if (severity == 3) return "High";
+            if (severity == 2) return "Medium";
+            if (severity == 1) return "Low";
+            return "Unknown";
+        }
+
+        // ---------------- RESCUE TEAM MANAGEMENT ----------------
+
+        private void OpenRescueTeams()
+        {
+            Form page = CreatePage(
+                "Rescue Team Management",
+                "Register rescue teams and check which teams are available."
             );
 
+            AddFieldLabel(page, "Team Name", 35, 145);
+            TextBox nameBox = AddTextBox(page, 155, 142);
+
+            AddFieldLabel(page, "Team Type", 35, 195);
+            ComboBox typeBox = AddComboBox(
+                page,
+                new string[] { "Medical", "Fire Rescue", "Search and Rescue", "General Rescue" },
+                155, 192
+            );
+
+            Button addButton = CreateButton("Register Team", 220, 42, blue, Color.White);
+            addButton.Location = new Point(155, 250);
+            page.Controls.Add(addButton);
+
+            Button refreshButton = CreateButton("Refresh Teams", 220, 38, Color.White, navy);
+            refreshButton.Location = new Point(155, 305);
+            refreshButton.FlatAppearance.BorderColor = Color.LightGray;
+            page.Controls.Add(refreshButton);
+
+            DataGridView grid = CreateGrid(
+                page, 420, 135, 650, 430,
+                new string[] { "ID", "Name", "Type", "Availability" },
+                new string[] { "Team ID", "Team Name", "Team Type", "Availability" }
+            );
+
+            Label info = new Label();
+            info.Location = new Point(35, 375);
+            info.Size = new Size(340, 65);
+            info.ForeColor = Color.Gray;
+            info.Text = "Newly registered teams are available for assignment.";
+            page.Controls.Add(info);
+
+            Action refresh = () =>
+            {
+                try
+                {
+                    LoadTeams(grid);
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            refresh();
+
+            addButton.Click += (sender, e) =>
+            {
+                if (!IsValidText(nameBox.Text) || typeBox.SelectedItem == null)
+                {
+                    MessageBox.Show("Enter a valid team name and type.");
+                    return;
+                }
+
+                try
+                {
+                    int id = GetNextID("LIST_TEAMS", "TEAM");
+                    string command = "ADD_TEAM|" + id + "|" +
+                        nameBox.Text.Trim() + "|" + typeBox.Text;
+
+                    string result = BackendService.Execute(command);
+
+                    if (result.StartsWith("OK|"))
+                    {
+                        nameBox.Clear();
+                        typeBox.SelectedIndex = 0;
+                        refresh();
+                        RefreshDashboardStats();
+                        MessageBox.Show(result.Substring(3), "Success");
+                    }
+                    else
+                    {
+                        MessageBox.Show(result, "Registration Failed");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            refreshButton.Click += (sender, e) => refresh();
+
+            page.ShowDialog(this);
+        }
+
+        private void LoadTeams(DataGridView grid)
+        {
+            string output = BackendService.Execute("LIST_TEAMS");
+            grid.Rows.Clear();
+
+            foreach (string line in GetLines(output))
+            {
+                string[] fields = GetFields(line);
+
+                if (fields.Length >= 5 && fields[0] == "TEAM")
+                {
+                    string availability = fields[4] == "1" ? "Available" : "Busy";
+                    grid.Rows.Add(fields[1], fields[2], fields[3], availability);
+                }
+            }
+        }
+
+        // ---------------- EMERGENCY PRIORITY QUEUE ----------------
+
+        private void OpenEmergencyQueue()
+        {
+            Form page = CreatePage(
+                "Emergency Priority Queue",
+                "Pending victims are handled according to emergency severity."
+            );
+
+            Label note = new Label();
+            note.Text = "Severity: High is the highest priority, followed by Medium and Low.";
+            note.Location = new Point(35, 120);
+            note.Size = new Size(800, 28);
+            note.ForeColor = navy;
+            page.Controls.Add(note);
+
+            DataGridView grid = CreateGrid(
+                page, 35, 165, 1035, 390,
+                new string[] { "Position", "Victim ID", "Severity" },
+                new string[] { "Heap Position", "Victim ID", "Severity" }
+            );
+
+            Button refreshButton = CreateButton("Refresh Queue", 180, 42, blue, Color.White);
+            refreshButton.Location = new Point(35, 575);
+            page.Controls.Add(refreshButton);
+
+            Label explanation = new Label();
+            explanation.Text = "The C++ backend uses a manually implemented binary heap Priority Queue.";
+            explanation.Location = new Point(240, 583);
+            explanation.Size = new Size(750, 30);
+            explanation.ForeColor = Color.Gray;
+            page.Controls.Add(explanation);
+
+            Action refresh = () =>
+            {
+                try
+                {
+                    grid.Rows.Clear();
+                    string output = BackendService.Execute("LIST_QUEUE");
+                    int position = 1;
+
+                    foreach (string line in GetLines(output))
+                    {
+                        string[] fields = GetFields(line);
+
+                        if (fields.Length >= 3 && fields[0] == "EMERGENCY")
+                        {
+                            int severity = Convert.ToInt32(fields[2]);
+                            grid.Rows.Add(position, fields[1], GetSeverityName(severity));
+                            position++;
+                        }
+                    }
+
+                    if (grid.Rows.Count == 0)
+                        explanation.Text = "There are currently no pending emergency cases.";
+                    else
+                        explanation.Text = "Heap array view: the highest-priority item is stored at the root.";
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            refreshButton.Click += (sender, e) => refresh();
+            refresh();
+
+            page.ShowDialog(this);
+        }
+
+        // ---------------- RESCUE OPERATIONS ----------------
+
+        private void OpenRescueOperations()
+        {
+            Form page = CreatePage(
+                "Rescue Operations",
+                "Assign an available rescue team to a pending victim and complete the rescue."
+            );
+
+            AddFieldLabel(page, "Victim ID", 35, 145);
+            TextBox idBox = AddTextBox(page, 155, 142, 150);
+
+            Button assignButton = CreateButton("Assign Team", 180, 42, blue, Color.White);
+            assignButton.Location = new Point(35, 195);
+            page.Controls.Add(assignButton);
+
+            Button completeButton = CreateButton("Complete Rescue", 180, 42, green, Color.White);
+            completeButton.Location = new Point(225, 195);
+            page.Controls.Add(completeButton);
+
+            Button refreshButton = CreateButton("Refresh Records", 180, 38, Color.White, navy);
+            refreshButton.Location = new Point(35, 255);
+            refreshButton.FlatAppearance.BorderColor = Color.LightGray;
+            page.Controls.Add(refreshButton);
+
+            Label info = new Label();
+            info.Location = new Point(35, 315);
+            info.Size = new Size(340, 95);
+            info.ForeColor = Color.Gray;
+            info.Text = "1. Enter a pending victim ID.\n2. Assign an available team.\n3. Complete the rescue after the operation.";
+            page.Controls.Add(info);
+
+            DataGridView grid = CreateGrid(
+                page, 420, 135, 650, 430,
+                new string[] { "ID", "Name", "Location", "Severity", "Status", "Team" },
+                new string[] { "Victim ID", "Name", "Location", "Severity", "Status", "Team ID" }
+            );
+
+            Action refresh = () =>
+            {
+                try
+                {
+                    LoadOperationVictims(grid);
+                    RefreshDashboardStats();
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            assignButton.Click += (sender, e) =>
+            {
+                int id;
+                if (!int.TryParse(idBox.Text, out id) || id <= 0)
+                {
+                    MessageBox.Show("Enter a valid victim ID.");
+                    return;
+                }
+
+                try
+                {
+                    string result = BackendService.Execute("ASSIGN_TEAM|" + id);
+
+                    if (result.StartsWith("OK|"))
+                    {
+                        MessageBox.Show(result.Substring(3), "Team Assigned");
+                        refresh();
+                    }
+                    else
+                    {
+                        MessageBox.Show(result, "Cannot Assign Team");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            completeButton.Click += (sender, e) =>
+            {
+                int id;
+                if (!int.TryParse(idBox.Text, out id) || id <= 0)
+                {
+                    MessageBox.Show("Enter a valid victim ID.");
+                    return;
+                }
+
+                try
+                {
+                    string result = BackendService.Execute("COMPLETE_RESCUE|" + id);
+
+                    if (result.StartsWith("OK|"))
+                    {
+                        MessageBox.Show(result.Substring(3), "Rescue Completed");
+                        refresh();
+                    }
+                    else
+                    {
+                        MessageBox.Show(result, "Cannot Complete Rescue");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            refreshButton.Click += (sender, e) => refresh();
+            refresh();
+
+            page.ShowDialog(this);
+        }
+
+        private void LoadOperationVictims(DataGridView grid)
+        {
+            string output = BackendService.Execute("LIST_VICTIMS");
+            grid.Rows.Clear();
+
+            foreach (string line in GetLines(output))
+            {
+                string[] fields = GetFields(line);
+
+                if (fields.Length >= 8 && fields[0] == "VICTIM")
+                {
+                    int location = Convert.ToInt32(fields[4]);
+                    string locationName = location >= 0 && location < locations.Length
+                        ? locations[location] : "Unknown";
+
+                    grid.Rows.Add(
+                        fields[1],
+                        fields[2],
+                        locationName,
+                        GetSeverityName(Convert.ToInt32(fields[5])),
+                        fields[6],
+                        fields[7] == "-1" ? "-" : fields[7]
+                    );
+                }
+            }
+        }
+
+        // ---------------- BFS ROUTE FINDER ----------------
+
+        private void OpenRouteFinder()
+        {
+            Form page = CreatePage(
+                "Route Finder - Breadth First Search",
+                "Choose a starting point and destination to find a route through the location graph."
+            );
+
+            AddFieldLabel(page, "Start Location", 55, 155);
+            ComboBox startBox = AddComboBox(page, locations, 190, 152, 260);
+
+            AddFieldLabel(page, "Destination", 55, 215);
+            ComboBox destinationBox = AddComboBox(page, locations, 190, 212, 260);
+
+            Button findButton = CreateButton("Find Route", 260, 48, blue, Color.White);
+            findButton.Location = new Point(190, 285);
+            page.Controls.Add(findButton);
+
+            Panel resultPanel = new Panel();
+            resultPanel.Location = new Point(520, 145);
+            resultPanel.Size = new Size(530, 300);
+            resultPanel.BackColor = Color.White;
+            page.Controls.Add(resultPanel);
+
+            Label resultHeading = new Label();
+            resultHeading.Text = "ROUTE RESULT";
+            resultHeading.Font = new Font("Segoe UI", 13, FontStyle.Bold);
+            resultHeading.ForeColor = navy;
+            resultHeading.Location = new Point(25, 25);
+            resultHeading.Size = new Size(450, 30);
+            resultPanel.Controls.Add(resultHeading);
+
+            Label resultText = new Label();
+            resultText.Text = "Select locations and click Find Route.";
+            resultText.Font = new Font("Segoe UI", 14, FontStyle.Bold);
+            resultText.ForeColor = blue;
+            resultText.Location = new Point(25, 85);
+            resultText.Size = new Size(470, 150);
+            resultText.AutoSize = false;
+            resultPanel.Controls.Add(resultText);
+
+            Label algorithmNote = new Label();
+            algorithmNote.Text = "Algorithm used: BFS (Breadth First Search) with a manual Queue and adjacency matrix.";
+            algorithmNote.Location = new Point(55, 500);
+            algorithmNote.Size = new Size(950, 55);
+            algorithmNote.ForeColor = Color.Gray;
+            page.Controls.Add(algorithmNote);
+
+            findButton.Click += (sender, e) =>
+            {
+                try
+                {
+                    string command = "FIND_ROUTE|" +
+                        startBox.SelectedIndex + "|" +
+                        destinationBox.SelectedIndex;
+
+                    string result = BackendService.Execute(command);
+
+                    if (result.StartsWith("ROUTE|"))
+                        resultText.Text = result.Substring(6);
+                    else
+                        resultText.Text = result;
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            page.ShowDialog(this);
+        }
+
+        // ---------------- OPERATION HISTORY ----------------
+
+        private void OpenOperationHistory()
+        {
+            Form page = CreatePage(
+                "Operation History",
+                "View the latest recorded rescue system activities."
+            );
+
+            ListBox historyList = new ListBox();
+            historyList.Location = new Point(35, 135);
+            historyList.Size = new Size(1035, 420);
+            historyList.Font = new Font("Segoe UI", 11);
+            historyList.BackColor = Color.White;
+            page.Controls.Add(historyList);
+
+            Button refreshButton = CreateButton("Refresh History", 180, 42, blue, Color.White);
+            refreshButton.Location = new Point(35, 580);
+            page.Controls.Add(refreshButton);
+
+            Label note = new Label();
+            note.Text = "History records are stored using the Stack implemented in C++.";
+            note.Location = new Point(245, 588);
+            note.Size = new Size(650, 28);
+            note.ForeColor = Color.Gray;
+            page.Controls.Add(note);
+
+            Action refresh = () =>
+            {
+                try
+                {
+                    historyList.Items.Clear();
+                    string output = BackendService.Execute("HISTORY");
+
+                    foreach (string line in GetLines(output))
+                    {
+                        string[] fields = GetFields(line);
+                        if (fields.Length >= 2 && fields[0] == "HISTORY")
+                            historyList.Items.Add("•  " + line.Substring(8));
+                    }
+
+                    if (historyList.Items.Count == 0)
+                        historyList.Items.Add("No operation history available.");
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            refreshButton.Click += (sender, e) => refresh();
+            refresh();
+
+            page.ShowDialog(this);
+        }
+
+        // ---------------- STATISTICS ----------------
+
+        private void OpenStatistics()
+        {
+            Form page = CreatePage(
+                "System Statistics",
+                "Live summary calculated from victim records stored by the C++ backend."
+            );
+
+            Label[] values = new Label[5];
+            string[] titles =
+            {
+                "TOTAL VICTIMS",
+                "PENDING",
+                "ASSIGNED",
+                "RESCUED",
+                "REGISTERED TEAMS"
+            };
+
+            int[] xPositions = { 35, 245, 455, 665, 875 };
+
+            for (int i = 0; i < titles.Length; i++)
+            {
+                Panel card = new Panel();
+                card.Location = new Point(xPositions[i], 160);
+                card.Size = new Size(185, 145);
+                card.BackColor = Color.White;
+                page.Controls.Add(card);
+
+                Label title = new Label();
+                title.Text = titles[i];
+                title.Font = new Font("Segoe UI", 8, FontStyle.Bold);
+                title.ForeColor = Color.Gray;
+                title.Location = new Point(12, 20);
+                title.Size = new Size(160, 25);
+                card.Controls.Add(title);
+
+                values[i] = new Label();
+                values[i].Text = "0";
+                values[i].Font = new Font("Segoe UI", 28, FontStyle.Bold);
+                values[i].ForeColor = blue;
+                values[i].Location = new Point(12, 60);
+                values[i].Size = new Size(160, 55);
+                card.Controls.Add(values[i]);
+            }
+
+            Button refreshButton = CreateButton("Refresh Statistics", 200, 42, blue, Color.White);
+            refreshButton.Location = new Point(35, 350);
+            page.Controls.Add(refreshButton);
+
+            Label explanation = new Label();
+            explanation.Text = "Statistics are calculated by traversing the Victim Linked List in the C++ backend.";
+            explanation.Location = new Point(35, 420);
+            explanation.Size = new Size(900, 40);
+            explanation.ForeColor = Color.Gray;
+            page.Controls.Add(explanation);
+
+            Action refresh = () =>
+            {
+                try
+                {
+                    string output = BackendService.Execute("STATS");
+                    string[] fields = output.Split('|');
+
+                    if (fields.Length >= 5 && fields[0] == "STATS")
+                    {
+                        values[0].Text = fields[1];
+                        values[1].Text = fields[2];
+                        values[2].Text = fields[3];
+                        values[3].Text = fields[4];
+                    }
+
+                    values[4].Text = CountRecords("LIST_TEAMS", "TEAM").ToString();
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            refreshButton.Click += (sender, e) => refresh();
+            refresh();
+
+            page.ShowDialog(this);
+        }
+
+        // ---------------- DASHBOARD STATISTICS ----------------
+
+        private void RefreshDashboardStats()
+        {
+            try
+            {
+                if (totalVictimsValue == null)
+                    return;
+
+                string output = BackendService.Execute("STATS");
+                string[] fields = output.Split('|');
+
+                if (fields.Length >= 5 && fields[0] == "STATS")
+                {
+                    totalVictimsValue.Text = fields[1];
+                    pendingCasesValue.Text = fields[2];
+                    assignedCasesValue.Text = fields[3];
+                    rescuedCasesValue.Text = fields[4];
+                }
+
+                rescueTeamsValue.Text = CountRecords("LIST_TEAMS", "TEAM").ToString();
+            }
+            catch (Exception ex)
+            {
+                totalVictimsValue.Text = "!";
+                pendingCasesValue.Text = "!";
+                assignedCasesValue.Text = "!";
+                rescuedCasesValue.Text = "!";
+                rescueTeamsValue.Text = "!";
+            }
+        }
+
+        // ---------------- SIMPLE ID AND RECORD HELPERS ----------------
+
+        private int GetNextID(string command, string recordType)
+        {
+            string output = BackendService.Execute(command);
             int highestID = 0;
 
-            foreach (string line in lines)
+            foreach (string line in GetLines(output))
             {
-                string[] fields = line.Split('|');
+                string[] fields = GetFields(line);
 
-                if (fields.Length > 1 && fields[0] == "VICTIM")
+                if (fields.Length > 1 && fields[0] == recordType)
                 {
                     int id;
-
                     if (int.TryParse(fields[1], out id) && id > highestID)
-                    {
                         highestID = id;
-                    }
                 }
             }
 
             return highestID + 1;
         }
 
-        // LOAD VICTIMS FROM THE C++ BACKEND INTO THE TABLE
-        private void RefreshVictimTable(DataGridView table)
+        private int CountRecords(string command, string recordType)
         {
-            string output = BackendService.Execute("LIST_VICTIMS");
+            string output = BackendService.Execute(command);
+            int count = 0;
 
-            table.Rows.Clear();
-
-            string[] lines = output.Split(
-                new string[] { "\r\n", "\n" },
-                StringSplitOptions.RemoveEmptyEntries
-            );
-
-            foreach (string line in lines)
+            foreach (string line in GetLines(output))
             {
-                string[] fields = line.Split('|');
-
-                if (fields.Length >= 8 && fields[0] == "VICTIM")
-                {
-                    int locationIndex = Convert.ToInt32(fields[4]);
-                    int severityValue = Convert.ToInt32(fields[5]);
-
-                    string locationName = "Unknown";
-                    if (locationIndex >= 0 && locationIndex < locations.Length)
-                    {
-                        locationName = locations[locationIndex];
-                    }
-
-                    string severityName = "Unknown";
-                    if (severityValue == 1) severityName = "Low";
-                    if (severityValue == 2) severityName = "Medium";
-                    if (severityValue == 3) severityName = "High";
-
-                    table.Rows.Add(
-                        fields[1],
-                        fields[2],
-                        fields[3],
-                        locationName,
-                        severityName,
-                        fields[6]
-                    );
-                }
+                if (line.StartsWith(recordType + "|"))
+                    count++;
             }
-        }
 
-        // UPDATE DASHBOARD COUNTERS FROM THE BACKEND
-        private void RefreshDashboardStats()
-        {
-            try
-            {
-                string stats = BackendService.Execute("STATS");
-                string[] fields = stats.Split('|');
-
-                if (fields.Length >= 5 && fields[0] == "STATS")
-                {
-                    totalVictimsValue.Text = fields[1];
-                    pendingCasesValue.Text = fields[2];
-                }
-
-                string teamsOutput = BackendService.Execute("LIST_TEAMS");
-                string[] teamLines = teamsOutput.Split(
-                    new string[] { "\r\n", "\n" },
-                    StringSplitOptions.RemoveEmptyEntries
-                );
-
-                int teamCount = 0;
-
-                foreach (string line in teamLines)
-                {
-                    if (line.StartsWith("TEAM|"))
-                    {
-                        teamCount++;
-                    }
-                }
-
-                rescueTeamsValue.Text = teamCount.ToString();
-            }
-            catch
-            {
-                if (totalVictimsValue != null) totalVictimsValue.Text = "0";
-                if (pendingCasesValue != null) pendingCasesValue.Text = "0";
-                if (rescueTeamsValue != null) rescueTeamsValue.Text = "0";
-            }
-        }
-
-        // FIELD LABEL
-        private void AddFieldLabel(
-            Control parent,
-            string title,
-            int x,
-            int y
-        )
-        {
-            Label label = new Label();
-            label.Text = title;
-            label.Location = new Point(x, y);
-            label.Size = new Size(120, 25);
-            label.Font = new Font("Segoe UI", 10);
-            label.ForeColor = navy;
-            parent.Controls.Add(label);
+            return count;
         }
     }
 }
