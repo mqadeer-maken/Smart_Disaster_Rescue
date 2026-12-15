@@ -1,1 +1,7 @@
+Rescue completed for victim ID: 1
+Team assigned to victim ID: 1
+Rescue team registered: zynosora
+Rescue team registered: senvora
+Rescue team registered: magdora
+Rescue team registered: cobra
 Victim registered: khan

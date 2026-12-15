@@ -1,0 +1,16 @@
+4
+zynosora
+Medical
+1
+2
+magdora
+Fire Rescue
+1
+1
+cobra
+General Rescue
+1
+3
+senvora
+Search and Rescue
+1
