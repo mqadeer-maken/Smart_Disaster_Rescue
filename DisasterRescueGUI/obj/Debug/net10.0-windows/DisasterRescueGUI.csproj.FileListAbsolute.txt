@@ -1,0 +1,14 @@
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\bin\Debug\net10.0-windows\DisasterRescueGUI.exe
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\bin\Debug\net10.0-windows\DisasterRescueGUI.deps.json
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\bin\Debug\net10.0-windows\DisasterRescueGUI.runtimeconfig.json
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\bin\Debug\net10.0-windows\DisasterRescueGUI.dll
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\bin\Debug\net10.0-windows\DisasterRescueGUI.pdb
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.AssemblyInfoInputs.cache
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.AssemblyInfo.cs
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.csproj.CoreCompileInputs.cache
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.dll
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\refint\DisasterRescueGUI.dll
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.pdb
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\DisasterRescueGUI.genruntimeconfig.cache
+C:\Users\User\OneDrive\Documents\SmartDisasterRescue\DisasterRescueGUI\obj\Debug\net10.0-windows\ref\DisasterRescueGUI.dll
