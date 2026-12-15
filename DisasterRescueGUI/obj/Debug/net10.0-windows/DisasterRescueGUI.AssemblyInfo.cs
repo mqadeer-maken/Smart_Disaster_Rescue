@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DisasterRescueGUI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8591920d0de7d75a79fbb30ceaf537a464550439")]
 [assembly: System.Reflection.AssemblyProductAttribute("DisasterRescueGUI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DisasterRescueGUI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
