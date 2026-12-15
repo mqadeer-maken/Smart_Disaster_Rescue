@@ -472,6 +472,12 @@ namespace DisasterRescueGUI
                 new string[] { "Victim ID", "Name", "Age", "Location", "Severity", "Status", "Team ID" }
             );
 
+            grid.CellDoubleClick += (sender, e) =>
+            {
+                if (e.RowIndex >= 0)
+                    searchBox.Text = Convert.ToString(grid.Rows[e.RowIndex].Cells[0].Value);
+            };
+
             Label message = new Label();
             message.Location = new Point(35, 510);
             message.Size = new Size(350, 60);
@@ -841,6 +847,12 @@ namespace DisasterRescueGUI
                 new string[] { "Victim ID", "Name", "Location", "Severity", "Status", "Team ID" }
             );
 
+            grid.CellDoubleClick += (sender, e) =>
+            {
+                if (e.RowIndex >= 0)
+                    idBox.Text = Convert.ToString(grid.Rows[e.RowIndex].Cells[0].Value);
+            };
+
             Action refresh = () =>
             {
                 try
@@ -891,6 +903,13 @@ namespace DisasterRescueGUI
                     MessageBox.Show("Enter a valid victim ID.");
                     return;
                 }
+
+                if (MessageBox.Show(
+                    "Are you sure you want to mark this victim as rescued?",
+                    "Confirm Rescue Completion",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+                    return;
 
                 try
                 {
