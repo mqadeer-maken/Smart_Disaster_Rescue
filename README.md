@@ -52,13 +52,14 @@ The C++ backend reads and writes `victims.txt`, `teams.txt` and `history.txt` in
 ## GUI modules
 
 1. **Dashboard** — totals for victims, pending cases, registered teams, assigned cases and rescued cases.
-2. **Victim Management** — register a victim, search by victim ID, and view saved records.
-3. **Rescue Team Management** — register a team and view team availability.
+2. **Victim Management** — register, search, update and delete victim records. A victim cannot be deleted while a rescue team is assigned.
+3. **Rescue Team Management** — register, update and delete rescue teams. A busy team cannot be deleted until its assigned rescue is completed.
 4. **Emergency Priority Queue** — view pending emergency records in the C++ heap array. The heap root contains the highest-priority item.
-5. **Rescue Operations** — assign an available team to a pending victim and mark an assigned victim as rescued.
-6. **Route Finder (BFS)** — select two of the five locations and find a path through the graph.
-7. **Operation History** — view the latest recorded operations.
-8. **Statistics** — display total, pending, assigned and rescued victims, plus registered teams.
+5. **Emergency Monitoring** — view live pending, high-priority, assigned and rescued counts, and filter victim records by status or severity.
+6. **Rescue Operations** — assign an available team to a pending victim and mark an assigned victim as rescued.
+7. **Route Finder (BFS)** — select two of the five locations and find a path through the graph.
+8. **Operation History** — view the latest recorded operations.
+9. **Statistics** — display total, pending, assigned and rescued victims, plus registered teams.
 
 ## DSA concepts used
 
@@ -81,8 +82,12 @@ The GUI sends one text command to the C++ executable for each operation. The bac
 | `ADD_VICTIM|id|name|age|locationIndex|severity` | Register a victim |
 | `LIST_VICTIMS` | Display victims |
 | `SEARCH_VICTIM|id` | Search for a victim |
+| `EDIT_VICTIM|id|name|age|locationIndex|severity` | Update victim details |
+| `DELETE_VICTIM|id` | Delete a victim unless a team is currently assigned |
 | `ADD_TEAM|id|name|type` | Register a rescue team |
 | `LIST_TEAMS` | Display rescue teams |
+| `EDIT_TEAM|id|name|type` | Update rescue team details |
+| `DELETE_TEAM|id` | Delete an available rescue team |
 | `ASSIGN_TEAM|victimId` | Assign an available team |
 | `COMPLETE_RESCUE|victimId` | Complete a rescue |
 | `LIST_QUEUE` | Display the emergency heap |
@@ -114,4 +119,4 @@ The GUI sends one text command to the C++ executable for each operation. The bac
 - The graph contains five predefined locations and fixed connections. BFS minimizes the number of edges; it does not calculate real road distance or traffic time.
 - Data is stored in local text files; there is no database or multi-user synchronization.
 - Team assignment selects the first available team in the linked list.
-- Victim and team records can be registered and viewed. The current backend does not provide delete/edit commands.
+- Victim and team records can be registered, edited and deleted with safety checks. Assigned victims and busy rescue teams cannot be deleted.
