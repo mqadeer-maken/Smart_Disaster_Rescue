@@ -50,15 +50,25 @@ namespace DisasterRescueGUI
             BackColor = background;
             Font = new Font("Segoe UI", 10);
 
+            // Keep the sidebar and dashboard content in separate areas.
+            // The old Dock layout allowed the sidebar to cover the first dashboard column.
+            const int sidebarWidth = 245;
+
             Panel main = new Panel();
-            main.Dock = DockStyle.Fill;
+            main.Location = new Point(sidebarWidth, 0);
+            main.Size = new Size(ClientSize.Width - sidebarWidth, ClientSize.Height);
+            main.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
+                          AnchorStyles.Left | AnchorStyles.Right;
             main.BackColor = background;
-            Controls.Add(main);
+            main.AutoScroll = true;
 
             Panel sidebar = new Panel();
-            sidebar.Dock = DockStyle.Left;
-            sidebar.Width = 245;
+            sidebar.Location = new Point(0, 0);
+            sidebar.Size = new Size(sidebarWidth, ClientSize.Height);
+            sidebar.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
             sidebar.BackColor = navy;
+
+            Controls.Add(main);
             Controls.Add(sidebar);
             sidebar.BringToFront();
 
@@ -150,6 +160,7 @@ namespace DisasterRescueGUI
             systemStatus.TextAlign = ContentAlignment.MiddleRight;
             systemStatus.Location = new Point(690, 35);
             systemStatus.Size = new Size(260, 28);
+            systemStatus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             main.Controls.Add(systemStatus);
 
             totalVictimsValue = AddDashboardCard(main, "TOTAL VICTIMS", "0",
