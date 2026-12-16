@@ -92,6 +92,7 @@ namespace DisasterRescueGUI
                 "Victim Management",
                 "Rescue Teams",
                 "Emergency Queue",
+                "Emergency Monitoring",
                 "Rescue Operations",
                 "Route Finder (BFS)",
                 "Operation History",
@@ -261,6 +262,8 @@ namespace DisasterRescueGUI
                 OpenRescueTeams();
             else if (item == "Emergency Queue")
                 OpenEmergencyQueue();
+            else if (item == "Emergency Monitoring")
+                OpenEmergencyMonitoring();
             else if (item == "Rescue Operations")
                 OpenRescueOperations();
             else if (item == "Route Finder (BFS)")
@@ -461,10 +464,18 @@ namespace DisasterRescueGUI
             searchButton.Location = new Point(265, 400);
             page.Controls.Add(searchButton);
 
-            Button showAllButton = CreateButton("Show All", 220, 38, Color.White, navy);
-            showAllButton.Location = new Point(155, 450);
+            Button showAllButton = CreateButton("Show All", 100, 38, Color.White, navy);
+            showAllButton.Location = new Point(35, 455);
             showAllButton.FlatAppearance.BorderColor = Color.LightGray;
             page.Controls.Add(showAllButton);
+
+            Button editButton = CreateButton("Update", 100, 38, blue, Color.White);
+            editButton.Location = new Point(145, 455);
+            page.Controls.Add(editButton);
+
+            Button deleteButton = CreateButton("Delete", 100, 38, Color.Firebrick, Color.White);
+            deleteButton.Location = new Point(255, 455);
+            page.Controls.Add(deleteButton);
 
             DataGridView grid = CreateGrid(
                 page, 420, 130, 650, 450,
@@ -475,7 +486,15 @@ namespace DisasterRescueGUI
             grid.CellDoubleClick += (sender, e) =>
             {
                 if (e.RowIndex >= 0)
-                    searchBox.Text = Convert.ToString(grid.Rows[e.RowIndex].Cells[0].Value);
+                {
+                    DataGridViewRow selected = grid.Rows[e.RowIndex];
+                    searchBox.Text = Convert.ToString(selected.Cells[0].Value);
+                    nameBox.Text = Convert.ToString(selected.Cells[1].Value);
+                    ageBox.Text = Convert.ToString(selected.Cells[2].Value);
+                    locationBox.SelectedItem = Convert.ToString(selected.Cells[3].Value);
+                    severityBox.SelectedItem = Convert.ToString(selected.Cells[4].Value);
+                    message.Text = "Selected victim ID " + searchBox.Text + " for editing.";
+                }
             };
 
             Label message = new Label();
@@ -577,6 +596,65 @@ namespace DisasterRescueGUI
 
             showAllButton.Click += (sender, e) => refresh();
 
+            editButton.Click += (sender, e) =>
+            {
+                int id, age;
+                if (!int.TryParse(searchBox.Text, out id) || id <= 0 ||
+                    !IsValidText(nameBox.Text) ||
+                    !int.TryParse(ageBox.Text, out age) || age < 0 || age > 120 ||
+                    locationBox.SelectedIndex < 0 || severityBox.SelectedIndex < 0)
+                {
+                    MessageBox.Show("Select a victim from the table and enter valid details before updating.");
+                    return;
+                }
+
+                try
+                {
+                    string command = "EDIT_VICTIM|" + id + "|" + nameBox.Text.Trim() + "|" +
+                        age + "|" + locationBox.SelectedIndex + "|" + (severityBox.SelectedIndex + 1);
+                    string result = BackendService.Execute(command);
+
+                    if (result.StartsWith("OK|"))
+                    {
+                        refresh();
+                        RefreshDashboardStats();
+                        MessageBox.Show(result.Substring(3), "Updated");
+                    }
+                    else MessageBox.Show(result, "Update Failed");
+                }
+                catch (Exception ex) { ShowBackendError(ex); }
+            };
+
+            deleteButton.Click += (sender, e) =>
+            {
+                int id;
+                if (!int.TryParse(searchBox.Text, out id) || id <= 0)
+                {
+                    MessageBox.Show("Select a victim or enter a valid victim ID first.");
+                    return;
+                }
+
+                if (MessageBox.Show("Delete victim ID " + id + "? This cannot be undone.",
+                    "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    return;
+
+                try
+                {
+                    string result = BackendService.Execute("DELETE_VICTIM|" + id);
+                    if (result.StartsWith("OK|"))
+                    {
+                        searchBox.Clear();
+                        nameBox.Clear();
+                        ageBox.Clear();
+                        refresh();
+                        RefreshDashboardStats();
+                        MessageBox.Show(result.Substring(3), "Deleted");
+                    }
+                    else MessageBox.Show(result, "Delete Failed");
+                }
+                catch (Exception ex) { ShowBackendError(ex); }
+            };
+
             page.ShowDialog(this);
         }
 
@@ -655,11 +733,32 @@ namespace DisasterRescueGUI
             refreshButton.FlatAppearance.BorderColor = Color.LightGray;
             page.Controls.Add(refreshButton);
 
+            AddFieldLabel(page, "Team ID", 35, 365);
+            TextBox teamIdBox = AddTextBox(page, 155, 362, 120);
+
+            Button editTeamButton = CreateButton("Update Team", 145, 38, blue, Color.White);
+            editTeamButton.Location = new Point(35, 415);
+            page.Controls.Add(editTeamButton);
+
+            Button deleteTeamButton = CreateButton("Delete Team", 145, 38, Color.Firebrick, Color.White);
+            deleteTeamButton.Location = new Point(190, 415);
+            page.Controls.Add(deleteTeamButton);
+
             DataGridView grid = CreateGrid(
                 page, 420, 135, 650, 430,
                 new string[] { "ID", "Name", "Type", "Availability" },
                 new string[] { "Team ID", "Team Name", "Team Type", "Availability" }
             );
+
+            grid.CellDoubleClick += (sender, e) =>
+            {
+                if (e.RowIndex >= 0)
+                {
+                    teamIdBox.Text = Convert.ToString(grid.Rows[e.RowIndex].Cells[0].Value);
+                    nameBox.Text = Convert.ToString(grid.Rows[e.RowIndex].Cells[1].Value);
+                    typeBox.SelectedItem = Convert.ToString(grid.Rows[e.RowIndex].Cells[2].Value);
+                }
+            };
 
             Label info = new Label();
             info.Location = new Point(35, 375);
@@ -718,6 +817,59 @@ namespace DisasterRescueGUI
             };
 
             refreshButton.Click += (sender, e) => refresh();
+
+            editTeamButton.Click += (sender, e) =>
+            {
+                int id;
+                if (!int.TryParse(teamIdBox.Text, out id) || id <= 0 ||
+                    !IsValidText(nameBox.Text) || typeBox.SelectedItem == null)
+                {
+                    MessageBox.Show("Select a team from the table and enter valid details.");
+                    return;
+                }
+
+                try
+                {
+                    string command = "EDIT_TEAM|" + id + "|" + nameBox.Text.Trim() + "|" + typeBox.Text;
+                    string result = BackendService.Execute(command);
+                    if (result.StartsWith("OK|"))
+                    {
+                        refresh();
+                        MessageBox.Show(result.Substring(3), "Updated");
+                    }
+                    else MessageBox.Show(result, "Update Failed");
+                }
+                catch (Exception ex) { ShowBackendError(ex); }
+            };
+
+            deleteTeamButton.Click += (sender, e) =>
+            {
+                int id;
+                if (!int.TryParse(teamIdBox.Text, out id) || id <= 0)
+                {
+                    MessageBox.Show("Select a team from the table first.");
+                    return;
+                }
+
+                if (MessageBox.Show("Delete rescue team ID " + id + "? This cannot be undone.",
+                    "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    return;
+
+                try
+                {
+                    string result = BackendService.Execute("DELETE_TEAM|" + id);
+                    if (result.StartsWith("OK|"))
+                    {
+                        teamIdBox.Clear();
+                        nameBox.Clear();
+                        refresh();
+                        RefreshDashboardStats();
+                        MessageBox.Show(result.Substring(3), "Deleted");
+                    }
+                    else MessageBox.Show(result, "Delete Failed");
+                }
+                catch (Exception ex) { ShowBackendError(ex); }
+            };
 
             page.ShowDialog(this);
         }
