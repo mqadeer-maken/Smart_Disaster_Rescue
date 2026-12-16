@@ -493,7 +493,6 @@ namespace DisasterRescueGUI
                     ageBox.Text = Convert.ToString(selected.Cells[2].Value);
                     locationBox.SelectedItem = Convert.ToString(selected.Cells[3].Value);
                     severityBox.SelectedItem = Convert.ToString(selected.Cells[4].Value);
-                    message.Text = "Selected victim ID " + searchBox.Text + " for editing.";
                 }
             };
 
@@ -761,7 +760,7 @@ namespace DisasterRescueGUI
             };
 
             Label info = new Label();
-            info.Location = new Point(35, 375);
+            info.Location = new Point(35, 470);
             info.Size = new Size(340, 65);
             info.ForeColor = Color.Gray;
             info.Text = "Newly registered teams are available for assignment.";
@@ -959,6 +958,134 @@ namespace DisasterRescueGUI
             refresh();
 
             page.ShowDialog(this);
+        }
+
+
+        // ---------------- EMERGENCY MONITORING ----------------
+
+        private void OpenEmergencyMonitoring()
+        {
+            Form page = CreatePage(
+                "Emergency Monitoring",
+                "Monitor active cases, high-severity victims and rescue progress in one place."
+            );
+
+            Label pendingValue = AddMonitorCard(page, "PENDING", "0", 35, 135, blue);
+            Label highValue = AddMonitorCard(page, "HIGH PRIORITY", "0", 285, 135, Color.Firebrick);
+            Label assignedValue = AddMonitorCard(page, "ASSIGNED", "0", 535, 135, Color.DarkOrange);
+            Label rescuedValue = AddMonitorCard(page, "RESCUED", "0", 785, 135, green);
+
+            AddFieldLabel(page, "Show Cases", 35, 330);
+            ComboBox filterBox = AddComboBox(
+                page,
+                new string[] { "All Cases", "Pending", "High Priority", "Assigned", "Rescued" },
+                145, 327, 210
+            );
+
+            Button refreshButton = CreateButton("Refresh Monitor", 180, 38, blue, Color.White);
+            refreshButton.Location = new Point(375, 325);
+            page.Controls.Add(refreshButton);
+
+            DataGridView grid = CreateGrid(
+                page, 35, 385, 1035, 205,
+                new string[] { "ID", "Name", "Age", "Location", "Severity", "Status", "Team" },
+                new string[] { "Victim ID", "Victim Name", "Age", "Location", "Severity", "Status", "Team ID" }
+            );
+
+            Label note = new Label();
+            note.Text = "High priority means severity level High. This monitor uses live victim records from the C++ linked list.";
+            note.Location = new Point(35, 605);
+            note.Size = new Size(1000, 30);
+            note.ForeColor = muted;
+            page.Controls.Add(note);
+
+            Action refresh = () =>
+            {
+                try
+                {
+                    string output = BackendService.Execute("LIST_VICTIMS");
+                    string[] lines = GetLines(output);
+                    int pending = 0, high = 0, assigned = 0, rescued = 0;
+                    grid.Rows.Clear();
+
+                    foreach (string line in lines)
+                    {
+                        string[] fields = GetFields(line);
+                        if (fields.Length < 8 || fields[0] != "VICTIM")
+                            continue;
+
+                        int severity = Convert.ToInt32(fields[5]);
+                        string status = fields[6];
+
+                        if (status == "Pending") pending++;
+                        if (status == "Assigned") assigned++;
+                        if (status == "Rescued") rescued++;
+                        if (severity == 3 && status != "Rescued") high++;
+
+                        string filter = Convert.ToString(filterBox.SelectedItem);
+                        bool show = filter == "All Cases" ||
+                                    filter == status ||
+                                    (filter == "High Priority" && severity == 3 && status != "Rescued");
+
+                        if (show)
+                            AddVictimRow(grid, fields);
+                    }
+
+                    pendingValue.Text = pending.ToString();
+                    highValue.Text = high.ToString();
+                    assignedValue.Text = assigned.ToString();
+                    rescuedValue.Text = rescued.ToString();
+
+                    if (grid.Rows.Count == 0)
+                        note.Text = "No records match the selected filter.";
+                    else
+                        note.Text = "Showing " + grid.Rows.Count + " matching record(s). High priority cases are highlighted in red.";
+                }
+                catch (Exception ex)
+                {
+                    ShowBackendError(ex);
+                }
+            };
+
+            filterBox.SelectedIndexChanged += (sender, e) => refresh();
+            refreshButton.Click += (sender, e) => refresh();
+            refresh();
+
+            page.ShowDialog(this);
+        }
+
+        private Label AddMonitorCard(Form page, string title, string value, int x, int y, Color accentColor)
+        {
+            Panel card = new Panel();
+            card.Location = new Point(x, y);
+            card.Size = new Size(220, 145);
+            card.BackColor = Color.White;
+            card.BorderStyle = BorderStyle.FixedSingle;
+            page.Controls.Add(card);
+
+            Panel accent = new Panel();
+            accent.Dock = DockStyle.Top;
+            accent.Height = 5;
+            accent.BackColor = accentColor;
+            card.Controls.Add(accent);
+
+            Label heading = new Label();
+            heading.Text = title;
+            heading.Location = new Point(16, 22);
+            heading.Size = new Size(185, 25);
+            heading.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            heading.ForeColor = muted;
+            card.Controls.Add(heading);
+
+            Label number = new Label();
+            number.Text = value;
+            number.Location = new Point(16, 58);
+            number.Size = new Size(185, 60);
+            number.Font = new Font("Segoe UI", 29, FontStyle.Bold);
+            number.ForeColor = accentColor;
+            card.Controls.Add(number);
+
+            return number;
         }
 
         // ---------------- RESCUE OPERATIONS ----------------
