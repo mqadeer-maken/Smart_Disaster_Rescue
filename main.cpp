@@ -322,9 +322,6 @@ Team* findTeam(int id)
 // Rebuild the priority queue after victim changes
 void rebuildEmergencyQueue()
 {
-    emergencyQueue.front = 0;
-    emergencyQueue.rear = -1;
-    emergencyQueue.count = 0;
     emergencyQueue.size = 0;
     emergencyQueue.counter = 0;
 
