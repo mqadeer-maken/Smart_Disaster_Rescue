@@ -319,6 +319,26 @@ Team* findTeam(int id)
     return NULL;
 }
 
+// Rebuild the priority queue after victim changes
+void rebuildEmergencyQueue()
+{
+    emergencyQueue.front = 0;
+    emergencyQueue.rear = -1;
+    emergencyQueue.count = 0;
+    emergencyQueue.size = 0;
+    emergencyQueue.counter = 0;
+
+    Victim* current = victimHead;
+
+    while(current != NULL)
+    {
+        if(current->status == "Pending")
+            emergencyQueue.push(current->id, current->severity);
+
+        current = current->next;
+    }
+}
+
 // ---------------- SAVE DATA ----------------
 
 void saveData()
@@ -509,6 +529,99 @@ void registerVictim(string fields[], int count)
     cout << "OK|Victim registered successfully";
 }
 
+// ---------------- EDIT VICTIM ----------------
+
+void editVictim(string fields[], int count)
+{
+    if(count != 6)
+    {
+        cout << "ERR|Invalid victim information";
+        return;
+    }
+
+    int id = stringToInt(fields[1]);
+    int age = stringToInt(fields[3]);
+    int location = stringToInt(fields[4]);
+    int severity = stringToInt(fields[5]);
+    string name = fields[2];
+
+    Victim* v = findVictim(id);
+
+    if(v == NULL)
+    {
+        cout << "ERR|Victim not found";
+        return;
+    }
+
+    if(name == "" || age < 0 || age > 120 ||
+       location < 0 || location >= LOCATIONS ||
+       severity < 1 || severity > 3)
+    {
+        cout << "ERR|Invalid victim details";
+        return;
+    }
+
+    v->name = name;
+    v->age = age;
+    v->location = location;
+    v->severity = severity;
+
+    if(v->status == "Pending")
+        rebuildEmergencyQueue();
+
+    history.push("Victim record updated: " + v->name);
+    saveData();
+
+    cout << "OK|Victim record updated successfully";
+}
+
+// ---------------- DELETE VICTIM ----------------
+
+void deleteVictim(string fields[], int count)
+{
+    if(count != 2)
+    {
+        cout << "ERR|Invalid victim ID";
+        return;
+    }
+
+    int id = stringToInt(fields[1]);
+    Victim* current = victimHead;
+    Victim* previous = NULL;
+
+    while(current != NULL && current->id != id)
+    {
+        previous = current;
+        current = current->next;
+    }
+
+    if(current == NULL)
+    {
+        cout << "ERR|Victim not found";
+        return;
+    }
+
+    if(current->status == "Assigned")
+    {
+        cout << "ERR|Cannot delete a victim while a rescue team is assigned";
+        return;
+    }
+
+    if(previous == NULL)
+        victimHead = current->next;
+    else
+        previous->next = current->next;
+
+    string deletedName = current->name;
+    delete current;
+
+    rebuildEmergencyQueue();
+    history.push("Victim record deleted: " + deletedName);
+    saveData();
+
+    cout << "OK|Victim deleted successfully";
+}
+
 // ---------------- DISPLAY VICTIMS ----------------
 
 void displayVictims()
@@ -602,6 +715,89 @@ void registerTeam(string fields[], int count)
     saveData();
 
     cout << "OK|Team registered successfully";
+}
+
+// ---------------- EDIT TEAM ----------------
+
+void editTeam(string fields[], int count)
+{
+    if(count != 4)
+    {
+        cout << "ERR|Invalid team information";
+        return;
+    }
+
+    int id = stringToInt(fields[1]);
+    string name = fields[2];
+    string type = fields[3];
+
+    Team* t = findTeam(id);
+
+    if(t == NULL)
+    {
+        cout << "ERR|Team not found";
+        return;
+    }
+
+    if(name == "" || type == "")
+    {
+        cout << "ERR|Invalid team details";
+        return;
+    }
+
+    t->name = name;
+    t->type = type;
+
+    history.push("Rescue team record updated: " + t->name);
+    saveData();
+
+    cout << "OK|Rescue team updated successfully";
+}
+
+// ---------------- DELETE TEAM ----------------
+
+void deleteTeam(string fields[], int count)
+{
+    if(count != 2)
+    {
+        cout << "ERR|Invalid team ID";
+        return;
+    }
+
+    int id = stringToInt(fields[1]);
+    Team* current = teamHead;
+    Team* previous = NULL;
+
+    while(current != NULL && current->id != id)
+    {
+        previous = current;
+        current = current->next;
+    }
+
+    if(current == NULL)
+    {
+        cout << "ERR|Team not found";
+        return;
+    }
+
+    if(!current->available)
+    {
+        cout << "ERR|Cannot delete a busy team. Complete its assigned rescue first";
+        return;
+    }
+
+    if(previous == NULL)
+        teamHead = current->next;
+    else
+        previous->next = current->next;
+
+    string deletedName = current->name;
+    delete current;
+
+    history.push("Rescue team deleted: " + deletedName);
+    saveData();
+
+    cout << "OK|Rescue team deleted successfully";
 }
 
 // ---------------- DISPLAY TEAMS ----------------
@@ -867,11 +1063,23 @@ void processCommand(string commandLine)
     else if(fields[0] == "SEARCH_VICTIM")
         searchVictim(fields, count);
 
+    else if(fields[0] == "EDIT_VICTIM")
+        editVictim(fields, count);
+
+    else if(fields[0] == "DELETE_VICTIM")
+        deleteVictim(fields, count);
+
     else if(fields[0] == "ADD_TEAM")
         registerTeam(fields, count);
 
     else if(fields[0] == "LIST_TEAMS")
         displayTeams();
+
+    else if(fields[0] == "EDIT_TEAM")
+        editTeam(fields, count);
+
+    else if(fields[0] == "DELETE_TEAM")
+        deleteTeam(fields, count);
 
     else if(fields[0] == "ASSIGN_TEAM")
         assignTeam(fields, count);
